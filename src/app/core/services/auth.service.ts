@@ -17,8 +17,10 @@ export class AuthService {
   token = this._token.asReadonly();
   currentUser = this._currentUser.asReadonly();
   isAuthenticated = computed(() => !!this._token() && !!this._currentUser());
-  isAdmin = computed(() => this._currentUser()?.role === 'Admin');
-
+ isAdmin = computed(() => {
+  const user = this.currentUser() as Record<string, unknown> | null;
+  return String(user?.['role'] ?? '').trim().toLowerCase() === 'admin';
+});
   login(credentials: { email: string; password: string }) {
     return this.http.post<any>(`${this.API}/login`, credentials).pipe(
       tap((res) => {
