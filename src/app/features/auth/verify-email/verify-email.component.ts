@@ -1,6 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AuthService } from '../../../core/services/auth.service';
+import { Component, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-verify-email',
@@ -11,17 +10,9 @@ import { AuthService } from '../../../core/services/auth.service';
       <div class="card center">
         @if (verified()) {
           <div class="badge">✓</div>
-          <h1>Email verified</h1>
+          <h1>Account ready</h1>
           <p>Your account is ready. You can sign in now.</p>
           <a routerLink="/login" class="btn-link">Go to login</a>
-        } @else if (error()) {
-          <div class="badge badge-error">!</div>
-          <h1>Verification failed</h1>
-          <p class="error-copy">{{ error() }}</p>
-          <a routerLink="/login" class="subtle-link">Back to sign in</a>
-        } @else {
-          <h1>Verifying email...</h1>
-          <p>Confirming your verification token.</p>
         }
       </div>
     </div>
@@ -71,11 +62,6 @@ import { AuthService } from '../../../core/services/auth.service';
       font-weight: 600;
     }
 
-    .badge-error {
-      background: #fef2f2;
-      color: #991b1b;
-    }
-
     h1 {
       margin: 0 0 6px;
       font-size: 20px;
@@ -87,10 +73,6 @@ import { AuthService } from '../../../core/services/auth.service';
       margin: 0 0 20px;
       font-size: 13.5px;
       color: #6b7280;
-    }
-
-    .error-copy {
-      color: #991b1b;
     }
 
     .btn-link {
@@ -111,40 +93,12 @@ import { AuthService } from '../../../core/services/auth.service';
     .btn-link:hover {
       background: #1f2937;
     }
-
-    .subtle-link {
-      font-size: 13px;
-      color: #4b5563;
-      text-decoration: none;
-    }
-
-    .subtle-link:hover {
-      color: #111827;
-      text-decoration: underline;
-    }
   `],
 })
 export class VerifyEmailComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  private auth = inject(AuthService);
-
   verified = signal(false);
-  error = signal('');
 
   ngOnInit() {
-    const token = this.route.snapshot.queryParamMap.get('token') ?? '';
-    if (!token) {
-      this.error.set('Missing verification token.');
-      return;
-    }
-
-    this.auth.verifyEmail(token).subscribe({
-      next: () => {
-        this.verified.set(true);
-      },
-      error: (err) => {
-        this.error.set(err.error?.message || err.message || 'Invalid or expired verification code');
-      },
-    });
+    this.verified.set(true);
   }
 }
