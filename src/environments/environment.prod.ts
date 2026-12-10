@@ -1,5 +1,5 @@
 export const environment = {
    production: true,
-   apiUrl: 'https://your-api-url.com/api',
-   frontendUrl: 'https://your-frontend-url.com',
+   apiUrl: 'https://professional-boilerplate-j2qc.onrender.com',
+   frontendUrl: 'https://auth-frontend-three-rouge.vercel.app',
 };
