@@ -1,0 +1,213 @@
+<div class="page-shell">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand-title">User Management</span>
+      <nav class="nav-links">
+        <a routerLink="/dashboard" routerLinkActive="active" class="nav-link">Overview</a>
+        <a routerLink="/tasks" routerLinkActive="active" class="nav-link">Tasks</a>
+        <a routerLink="/users" routerLinkActive="active" class="nav-link">User Management</a>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      @if (currentUser(); as me) {
+        <span class="session-badge">{{ me.name || me.email }} · {{ me.role }}</span>
+      }
+      <button type="button" class="btn-logout" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="content-wrap">
+    <section class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Directory & Role Controls</h1>
+          <p class="panel-stats">
+            {{ totalCount() }} total · {{ adminCount() }} Admin · {{ disabledCount() }} Disabled
+          </p>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="btn-primary" (click)="toggleCreateForm()">
+            {{ showCreateForm() ? 'Close Form' : 'Add User' }}
+          </button>
+          <button type="button" class="btn-secondary" (click)="loadUsers()" [disabled]="loading()">
+            Refresh List
+          </button>
+        </div>
+      </div>
+
+      @if (errorMsg()) {
+        <div class="alert-error">{{ errorMsg() }}</div>
+      }
+
+      @if (showCreateForm()) {
+        <form class="create-card" [formGroup]="createForm" (ngSubmit)="createUser()">
+          <h2 class="create-title">Create New User</h2>
+          <p class="create-subtitle">
+            New users added here are automatically verified and ready to sign in.
+          </p>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Full Name</span>
+              <input type="text" formControlName="name" placeholder="Jane Doe" />
+            </label>
+
+            <label class="field">
+              <span>Email</span>
+              <input type="email" formControlName="email" placeholder="jane@example.com" />
+            </label>
+
+            <label class="field">
+              <span>Password</span>
+              <input
+                type="password"
+                formControlName="password"
+                placeholder="Min 8 chars, letter + number"
+              />
+            </label>
+
+            <label class="field">
+              <span>Role</span>
+              <select formControlName="role">
+                <option value="Admin">Admin</option>
+                <option value="User">User</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Age (optional)</span>
+              <input type="number" formControlName="age" placeholder="24" />
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" [disabled]="creating()">
+              {{ creating() ? 'Creating...' : 'Create User' }}
+            </button>
+            <button type="button" class="btn-secondary" (click)="toggleCreateForm()">
+              Cancel
+            </button>
+          </div>
+        </form>
+      }
+
+      <div class="toolbar-row">
+        <input
+          type="search"
+          class="search-input"
+          placeholder="Search by name or email..."
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+        />
+
+        <div class="filter-pills">
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="activeFilter() === 'all'"
+            (click)="activeFilter.set('all')"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="activeFilter() === 'admin'"
+            (click)="activeFilter.set('admin')"
+          >
+            Admins
+          </button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="activeFilter() === 'user'"
+            (click)="activeFilter.set('user')"
+          >
+            Users
+          </button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="activeFilter() === 'disabled'"
+            (click)="activeFilter.set('disabled')"
+          >
+            Disabled
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>User</th>
+              <th>Status</th>
+              <th>Role</th>
+              <th>Joined</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @if (loading()) {
+              <tr>
+                <td colspan="6" class="empty-cell">Loading users...</td>
+              </tr>
+            } @else if (filteredUsers().length === 0) {
+              <tr>
+                <td colspan="6" class="empty-cell">No users match the current filter.</td>
+              </tr>
+            } @else {
+              @for (user of filteredUsers(); track user.id) {
+                <tr>
+                  <td class="id-cell">#{{ user.id }}</td>
+                  <td>
+                    <div class="user-name">{{ user.name || 'User' }}</div>
+                    <div class="user-email">{{ user.email }}</div>
+                  </td>
+                  <td>
+                    <span class="status-text">
+                      {{ user.isVerified ? 'Verified' : 'Unverified' }} ·
+                      {{ user.isDisabled ? 'Disabled' : 'Active' }}
+                    </span>
+                  </td>
+                  <td>
+                    <select
+                      class="role-select"
+                      [value]="user.role"
+                      [disabled]="savingId() === user.id || isSelf(user)"
+                      (change)="onRoleChange(user, $any($event.target).value)"
+                    >
+                      <option value="Admin">Admin</option>
+                      <option value="User">User</option>
+                    </select>
+                  </td>
+                  <td class="joined-cell">
+                    {{ user.createdAt ? (user.createdAt | date: 'MMM d, y') : '—' }}
+                  </td>
+                  <td>
+                    @if (isSelf(user)) {
+                      <span class="protected-label">Protected</span>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn-row-action"
+                        [disabled]="savingId() === user.id"
+                        (click)="toggleDisabled(user)"
+                      >
+                        {{ user.isDisabled ? 'Enable' : 'Disable' }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>

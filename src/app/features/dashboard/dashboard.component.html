@@ -1,17 +1,26 @@
 <div class="dashboard">
    <header class="dashboard-header">
        <h1>Dashboard</h1>
-      
+
        @if (currentUser(); as user) {
-           <div class="user-info">
-               <span>Welcome, {{ user.name }}!</span>
-               <button (click)="logout()" class="btn btn-secondary">
-                   Logout
-               </button>
-           </div>
+           <nav class="header-actions">
+               <a
+                 routerLink="/users"
+                 routerLinkActive="active"
+                 class="nav-link"
+               >
+                 User Management
+               </a>
+
+               <div class="user-info">
+                   <span>Welcome, {{ user.name }}!</span>
+                   <button (click)="logout()" class="btn btn-secondary">
+                       Logout
+                   </button>
+               </div>
+           </nav>
        }
    </header>
-
 
    <main class="dashboard-content">
        <div class="welcome-card">
@@ -21,7 +30,6 @@
                <p>Account created: {{ user.createdAt | date:'medium' }}</p>
            }
        </div>
-
 
        <div class="info-card">
            <h3>Your Authentication Status</h3>

@@ -1,80 +1,48 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.component.html',
-  
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent {
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  private auth = inject(AuthService);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
 
-  private returnUrl = '/dashboard';
+  loading = signal(false);
+  error = signal('');
 
-  loginForm = this.fb.group({
+  form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]]
+    password: ['', Validators.required],
   });
 
-  // Falls back to a local signal if AuthService doesn't expose these signals
-  isLoading = this.authService.isLoading ?? signal(false);
-  error = this.authService.error ?? signal<string | null>(null);
+  onSubmit() {
+    this.error.set('');
 
-  ngOnInit(): void {
-    this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
-  }
-
-  onSubmit(): void {
-    if (this.loginForm.invalid) {
-      this.loginForm.markAllAsTouched();
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please enter a valid email and password.');
       return;
     }
 
-    // Clear previous error before starting a new login attempt
-    if ('set' in this.error && typeof this.error.set === 'function') {
-      this.error.set(null);
-    }
+    this.loading.set(true);
 
-    const { email, password } = this.loginForm.getRawValue();
-
-    this.authService
-      .login({ email: email!, password: password! })
-      .pipe(
-        finalize(() => {
-          if ('set' in this.isLoading && typeof this.isLoading.set === 'function') {
-            this.isLoading.set(false);
-          }
-        })
-      )
-      .subscribe({
-        next: () => {
-          this.router.navigateByUrl(this.returnUrl);
-        },
-        error: (err) => {
-          const message =
-            err?.error?.message ||
-            err?.message ||
-            'Login failed. Please check your credentials and try again.';
-
-          if ('set' in this.error && typeof this.error.set === 'function') {
-            this.error.set(message);
-          }
-
-          console.error('Login failed:', err);
-        }
-      });
-  }
-
-  get f() {
-    return this.loginForm.controls;
+    this.auth.login(this.form.getRawValue()).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.router.navigate(['/dashboard']);
+      },
+      error: (err) => {
+        console.error('Login error:', err);
+        this.error.set(err?.error?.message || err?.message || 'Invalid email or password');
+        this.loading.set(false);
+      },
+    });
   }
 }
